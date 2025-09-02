@@ -1,0 +1,11 @@
+{
+  "whitelabel_java": "latest",
+  "whitelabel_python": "latest",
+  "acb": "latest",
+  "acb_analytics": "latest",
+  "flows": "latest",
+  "mrp": "latest",
+  "iqom_tariffs": "latest",
+  "xignux": "latest",
+  "casa_lumbre": "f77e732aea8fcc15bd6902257e9b6b079d5c0693"
+}

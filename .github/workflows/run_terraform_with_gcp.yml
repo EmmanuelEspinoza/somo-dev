@@ -1,0 +1,112 @@
+name: "[Reusable workflow]: Run Terraform with GCP Backend"
+
+on:
+    workflow_call:
+        inputs:
+            gcp-default-project-id:
+                required: true
+                type: string
+            tag-json-path:
+                required: true
+                type: string
+            terraform-directory:
+                required: true
+                type: string
+            deployment-trigger:
+                required: false
+                type: string
+        secrets:
+            service-account-key:
+                required: true
+            ssl_certificate:
+                required: true
+            ssl_certificate_key:
+                required: true
+            vpn_pre_shared_key:
+                required: false
+
+permissions:
+    contents: write
+
+jobs:
+    reusable_workflow_job:
+        runs-on: ubuntu-latest
+        steps:
+            # Get the latest code
+            - name: Checkout code
+              uses: actions/checkout@v4
+              with:
+                ref: main
+
+            # Read values from `tags_version.json`
+            # Prefer the specific tag over latest as it can be used when reverting to older versions
+            - name: Read image_tag and image_tag_other
+              id: read-tags
+              run: |
+                  cat ${{ inputs.tag-json-path }}
+                  echo "whitelabel_java_tag=$(jq -r '.whitelabel_java // "latest"' ${{ inputs.tag-json-path }})" >> $GITHUB_OUTPUT
+                  echo "whitelabel_python_tag=$(jq -r '.whitelabel_python // "latest"' ${{ inputs.tag-json-path }})" >> $GITHUB_OUTPUT
+                  echo "acb_tag=$(jq -r '.acb // "latest"' ${{ inputs.tag-json-path }})" >> $GITHUB_OUTPUT
+                  echo "acb_analytics_tag=$(jq -r '.acb_analytics // "latest"' ${{ inputs.tag-json-path }})" >> $GITHUB_OUTPUT
+                  echo "iqom_tariffs_tag=$(jq -r '.iqom_tariffs // "latest"' ${{ inputs.tag-json-path }})" >> $GITHUB_OUTPUT
+                  echo "casa_lumbre_tag=$(jq -r '.casa_lumbre // "latest"' ${{ inputs.tag-json-path }})" >> $GITHUB_OUTPUT
+                  echo "xignux_tag=$(jq -r '.xignux // "latest"' ${{ inputs.tag-json-path }})" >> $GITHUB_OUTPUT
+                  echo "flows_tag=$(jq -r '.flows // "latest"' ${{ inputs.tag-json-path }})" >> $GITHUB_OUTPUT
+                  echo "mrp_tag=$(jq -r '.mrp // "latest"' ${{ inputs.tag-json-path }})" >> $GITHUB_OUTPUT
+
+            # Set up Google Cloud credentials (if required)
+            - name: Set up Google Cloud credentials
+              uses: google-github-actions/auth@v2
+              with:
+                credentials_json: ${{ secrets.service-account-key }}  # GCP Service Account Key stored in GitHub Secrets
+                project_id: ${{ inputs.gcp-default-project-id }}
+
+            # Set up Terraform
+            - name: Set up Terraform
+              uses: hashicorp/setup-terraform@v3
+
+            - name: Add the certificate
+              run: |
+                mkdir terraform/.certs
+                echo "${{ secrets.ssl_certificate }}" > terraform/.certs/fullchain.cer
+                echo "${{ secrets.ssl_certificate_key }}" > terraform/.certs/private.key
+
+            # Run Terraform deployment
+            - name: Run Terraform deployment
+              env:
+                TF_VAR_wayak_whitelabel_java_tag: ${{ steps.read-tags.outputs.whitelabel_java_tag }}
+                TF_VAR_wayak_whitelabel_python_tag: ${{ steps.read-tags.outputs.whitelabel_python_tag }}
+                TF_VAR_wayak_acb_tag: ${{ steps.read-tags.outputs.acb_tag }}
+                TF_VAR_wayak_acb_analytics_tag: ${{ steps.read-tags.outputs.acb_analytics_tag }}
+                TF_VAR_wayak_flows_tag: ${{ steps.read-tags.outputs.flows_tag }}
+                TF_VAR_mrp_python_tag: ${{ steps.read-tags.outputs.mrp_tag }}
+                TF_VAR_iqom_tariffs_tag: ${{ steps.read-tags.outputs.iqom_tariffs_tag }}
+                TF_VAR_casa_lumbre_tag: ${{ steps.read-tags.outputs.casa_lumbre_tag }}
+                TF_VAR_xignux_tag: ${{ steps.read-tags.outputs.xignux_tag }}
+                TF_VAR_deployment_trigger: ${{ inputs.deployment-trigger || 'default' }}
+                TF_VAR_vpn_pre_shared_key_acb_prd: ${{ secrets.vpn_pre_shared_key_acb_prd}}
+                TF_VAR_vpn_pre_shared_key_acb_stg: ${{ secrets.vpn_pre_shared_key_acb_stg}}
+                TF_VAR_vpn_pre_shared_key: ${{ secrets.vpn_pre_shared_key }}
+              run: |
+                echo acb
+                echo ${{ env.TF_VAR_wayak_acb_tag }}
+                echo acb_analytics
+                echo ${{ env.TF_VAR_wayak_acb_analytics_tag }}
+                echo flows
+                echo ${{ env.TF_VAR_wayak_flows_tag }}
+                echo mrp
+                echo ${{ env.TF_VAR_mrp_python_tag }}
+                echo iqom_tariffs
+                echo ${{ env.TF_VAR_iqom_tariffs_tag }}
+                echo casa_lumbre
+                echo ${{ env.TF_VAR_casa_lumbre_tag }}
+                echo xignux
+                echo ${{ env.TF_VAR_xignux_tag }}
+                echo java
+                echo ${{ env.TF_VAR_wayak_whitelabel_java_tag }}
+                echo python
+                echo ${{ env.TF_VAR_wayak_whitelabel_python_tag }}
+                cd "${{ inputs.terraform-directory }}"
+                terraform init
+                terraform apply --auto-approve
+    

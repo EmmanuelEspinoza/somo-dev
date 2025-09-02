@@ -1,0 +1,47 @@
+name: Deploy Bootstrap
+
+on:
+    push:
+        branches: 
+            - main
+        paths:
+            - 'terraform/bootstrap/**'
+            - '.github/workflows/deploy_bootstrap.yml'
+
+permissions:
+    contents: write
+
+env:
+  GCP_PROJECT_ID_BOOTSTRAP: "wayak-system-bootstrap"
+  PROJECT_FOLDER: "terraform/bootstrap"
+
+jobs:
+    deploy_bootstrap:
+        name: Deploy Bootstrap
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v4
+              with:
+                ref: main
+            
+            # Set up Google Cloud credentials
+            - name: Set up Google Cloud credentials
+              uses: google-github-actions/auth@v2
+              with:
+                credentials_json: ${{ secrets.GCP_TERRAFORM_SA_KEY }}  # GCP Service Account Key stored in GitHub Secrets
+                project_id: ${{ env.GCP_PROJECT_ID_BOOTSTRAP }}
+
+            # Set up Terraform
+            - name: Set up Terraform
+              uses: hashicorp/setup-terraform@v3
+
+            # Run Terraform deployment
+            - name: Run Terraform deployment
+              run: |
+                cd ${{ env.PROJECT_FOLDER }}
+                terraform init
+                terraform apply --auto-approve
+    
+
+

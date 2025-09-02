@@ -1,0 +1,128 @@
+name: Deploy to staging
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "terraform/projects/acb-stg/**"
+      - "terraform/projects/d2-stg/**"
+      - "terraform/projects/mrp-stg/**"
+      - "terraform/projects/internal-stg/**"
+      - "terraform/modules/**"
+      - ".github/workflows/deploy_to_staging.yml"
+      - ".github/workflows/run_terraform_with_gcp.yml"
+      - "!**/tags_version.json"
+  workflow_dispatch:
+    inputs:
+      deploy-whitelabel:
+        description: "Deploy all Whitelabel projects to staging?"
+        required: true
+        type: boolean
+      deploy-acb:
+        description: "Deploy ACB to staging?"
+        required: true
+        type: boolean
+      deploy-mrp:
+        description: "Deploy MRP to staging?"
+        required: true
+        type: boolean
+      deploy-xignux:
+        description: "Deploy Xignux to staging?"
+        required: true
+        type: boolean
+#      deploy-d2:
+#        description: "Deploy D2 to staging?"
+#        required: true
+#        type: boolean
+      deployment-trigger-whitelabel:
+        description: "A random string to force a new Whitelabel cloud run revisions. If empty, it will be ignored."
+        required: false
+      deployment-trigger-acb:
+        description: "A random string to force a new ACB cloud run revision. If empty, it will be ignored."
+        required: false
+      deployment-trigger-mrp:
+        description: "A random string to force a new MRP cloud run revisions. If empty, it will be ignored."
+        required: false
+      deployment-trigger-xignux:
+        description: "A random string to force a new Xignux cloud run revisions. If empty, it will be ignored."
+        required: false
+#      deployment-trigger-d2:
+#        description: "A random string to force a new D2 cloud run revisions. If empty, it will be ignored."
+#        required: false
+
+permissions:
+  contents: write
+  id-token: "write"
+
+jobs:
+  deploy_whitelabel:
+    name: Deploy internal staging
+    if: ${{ inputs.deploy-whitelabel || github.event_name == 'push' }}
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/internal-stg/tags_version.json"
+      terraform-directory: "terraform/projects/internal-stg/"
+      deployment-trigger: ${{ inputs.deployment-trigger-whitelabel }}
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}
+
+  deploy_acb:
+    name: Deploy ACB staging
+    if: ${{ inputs.deploy-acb || github.event_name == 'push' }}
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/acb-stg/tags_version.json"
+      terraform-directory: "terraform/projects/acb-stg/"
+      deployment-trigger: ${{ inputs.deployment-trigger-acb }}
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}
+      vpn_pre_shared_key: ${{ secrets.VPN_PRE_SHARED_KEY_ACB_STG }}
+
+  deploy_mrp:
+    name: Deploy MRP staging
+    if: ${{ inputs.deploy-mrp || github.event_name == 'push' }}
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/mrp-stg/tags_version.json"
+      terraform-directory: "terraform/projects/mrp-stg/"
+      deployment-trigger: ${{ inputs.deployment-trigger-mrp }}
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}
+
+  deploy_xignux:
+    name: Deploy Xignux staging
+    if: ${{ inputs.deploy-xignux || github.event_name == 'push' }}
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/xignux-stg/tags_version.json"
+      terraform-directory: "terraform/projects/xignux-stg/"
+      deployment-trigger: ${{ inputs.deployment-trigger-xignux }}
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}
+
+  deploy_d2:
+    name: Deploy D2 staging
+    if: ${{ inputs.deploy-d2 || github.event_name == 'push' }}
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/d2-stg/tags_version.json"
+      terraform-directory: "terraform/projects/d2-stg/"
+      deployment-trigger: ${{ inputs.deployment-trigger-d2 }}
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}

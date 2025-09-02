@@ -1,0 +1,61 @@
+name: "[Reusable workflow]: Update Tags"
+
+on:
+    workflow_call:
+        inputs:
+            tag-key:
+                required: true
+                type: string
+            tag-value:
+                required: true
+                type: string
+            tag-json-path:
+                required: true
+                type: string
+
+permissions:
+    contents: write
+
+jobs:
+    reusable_workflow_job:
+        runs-on: ubuntu-latest
+        steps:
+          - name: Show the passed values
+            run: |
+              echo "Running path ${{ inputs.tag-json-path }}"
+              echo "Running key ${{ inputs.tag-key }}"
+              echo "Running value ${{ inputs.tag-value }}"
+
+          # Checkout the repository
+          - name: Checkout code
+            uses: actions/checkout@v4
+
+          # Ensure `tags_version.json` exists
+          # Use latest as a fallback in case the file is just created
+          - name: Create tags_version.json if it does not exist
+            run: |
+                if [ ! -f ${{ inputs.tag-json-path }} ]; then
+                    touch ${{ inputs.tag-json-path }}
+                    echo '{"whitelabel_java": "latest", "whitelabel_python": "latest", "acb": "latest", "acb_analytics": "latest", "flows": "latest", "mrp": "latest", "iqom_tariffs": "latest", "xignux": "latest", "casa_lumbre": "latest"}' > ${{ inputs.tag-json-path }}
+                fi
+          
+          # Update the `image_tag` value
+          - name: Update image_tag in tags_version.json
+            run: |
+                jq --arg key ${{ inputs.tag-key }} --arg tag "${{ inputs.tag-value }}" '.[$key] = $tag' ${{ inputs.tag-json-path }} > tmp.json && mv tmp.json ${{ inputs.tag-json-path }}
+
+          # Commit and push the updated file
+        #   - uses: actions/checkout@v4
+          - run: |
+              if [[ `git status --porcelain` ]]; then
+                echo "Changes detected."
+                git pull
+                git config user.name "github-actions[bot]"
+                git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                git add -A
+                git commit -m "Update tags_version.json with new ${{inputs.tag-key}} tag"
+                git push origin main
+              else
+                echo "No changes detected."
+              fi
+

@@ -1,0 +1,10 @@
+name: projects/sandbox-alex-0/policies/iam.allowedPolicyMemberDomains
+spec:
+  rules:
+  - values:
+      allowedValues:
+      - DIRECTORY_CUSTOMER_ID
+  - allowAll: true
+    condition:
+      expression: resource.matchTag("sandbox-alex-0/allUsersIngress", "True")
+      title: allowAllUsersIngress

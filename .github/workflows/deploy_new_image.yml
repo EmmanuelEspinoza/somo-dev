@@ -1,0 +1,221 @@
+name: Deploy New Images To Staging
+
+on:
+  repository_dispatch:
+    types: [deploy_whitelabel_java, deploy_whitelabel_python, deploy_acb, deploy_flows, deploy_acb_analytics, deploy_mrp, deploy_iqom_tariffs, deploy_xignux_innovation, deploy_casa_lumbre]
+
+permissions:
+  contents: write
+  id-token: "write"
+
+jobs:
+  # Updates all the Java tags in relevant tags_version.json files
+  update_whitelabel_java:
+    name: Update java image tags
+    uses: ./.github/workflows/update_tags.yml
+    if: github.event.action == 'deploy_whitelabel_java'
+    strategy:
+      max-parallel: 1
+      matrix:
+        json_path:
+          - "./terraform/projects/internal-stg/tags_version.json"
+          - "./terraform/projects/internal-prd/tags_version.json"
+          - "./terraform/projects/acb-stg/tags_version.json"
+          - "./terraform/projects/acb-prd/tags_version.json"
+          - "./terraform/projects/iqom-prd/tags_version.json"
+          - "./terraform/projects/marathon-prd/tags_version.json"
+          - "./terraform/projects/descifra-prd/tags_version.json"
+    with:
+      tag-key: "whitelabel_java"
+      tag-value: "${{ github.event.client_payload.image_tag }}"
+      tag-json-path: "${{ matrix.json_path }}"
+
+  # Updates all the Python tags in relevant tags_version.json files
+  update_whitelabel_python:
+    name: Update python image tags
+    if: github.event.action == 'deploy_whitelabel_python'
+    uses: ./.github/workflows/update_tags.yml
+    strategy:
+      max-parallel: 1
+      matrix:
+        json_path:
+          - "./terraform/projects/internal-stg/tags_version.json"
+          - "./terraform/projects/internal-prd/tags_version.json"
+          - "./terraform/projects/iqom-prd/tags_version.json"
+          - "./terraform/projects/acb-stg/tags_version.json"
+          - "./terraform/projects/acb-prd/tags_version.json"
+          - "./terraform/projects/marathon-prd/tags_version.json"
+          - "./terraform/projects/descifra-prd/tags_version.json"
+    with:
+      tag-key: "whitelabel_python"
+      tag-value: "${{ github.event.client_payload.image_tag }}"
+      tag-json-path: "${{ matrix.json_path }}"
+
+  # Updates all the ACB tags in relevant tags_version.json files
+  update_acb:
+    name: Update acb image tags
+    if: github.event.action == 'deploy_acb'
+    uses: ./.github/workflows/update_tags.yml
+    strategy:
+      max-parallel: 1
+      matrix:
+        json_path:
+          - "./terraform/projects/acb-stg/tags_version.json"
+          - "./terraform/projects/acb-prd/tags_version.json"
+    with:
+      tag-key: "acb"
+      tag-value: "${{ github.event.client_payload.image_tag }}"
+      tag-json-path: "${{ matrix.json_path }}"
+
+  # Updates all the ACB Analytics tags in relevant tags_version.json files
+  update_acb_analytics:
+    name: Update acb analytics image tags
+    if: github.event.action == 'deploy_acb_analytics'
+    uses: ./.github/workflows/update_tags.yml
+    strategy:
+      max-parallel: 1
+      matrix:
+        json_path:
+          - "./terraform/projects/acb-stg/tags_version.json"
+          - "./terraform/projects/acb-prd/tags_version.json"
+    with:
+      tag-key: "acb_analytics"
+      tag-value: "${{ github.event.client_payload.image_tag }}"
+      tag-json-path: "${{ matrix.json_path }}"
+
+  # Updates all the IQOM Tariffs tags in relevant tags_version.json files
+  update_iqom_tariffs:
+    name: Update IQOM tariffs image tags
+    if: github.event.action == 'deploy_iqom_tariffs'
+    uses: ./.github/workflows/update_tags.yml
+    strategy:
+      max-parallel: 1
+      matrix:
+        json_path:
+          - "./terraform/projects/internal-stg/tags_version.json"
+          - "./terraform/projects/iqom-prd/tags_version.json"
+    with:
+      tag-key: "iqom_tariffs"
+      tag-value: "${{ github.event.client_payload.image_tag }}"
+      tag-json-path: "${{ matrix.json_path }}"
+
+  # Updates all the Casa Lumbre tags in relevant tags_version.json files
+  update_casa_lumbre:
+    name: Update Casa Lumbre image tags
+    if: github.event.action == 'deploy_casa_lumbre'
+    uses: ./.github/workflows/update_tags.yml
+    strategy:
+      max-parallel: 1
+      matrix:
+        json_path:
+          - "./terraform/projects/internal-stg/tags_version.json"
+          - "./terraform/projects/casalumbre-prd/tags_version.json"
+    with:
+      tag-key: "casa_lumbre"
+      tag-value: "${{ github.event.client_payload.image_tag }}"
+      tag-json-path: "${{ matrix.json_path }}"
+
+  # Updates all the Xignux tags in relevant tags_version.json files
+  update_xignux:
+    name: Update Xignux image tags
+    if: github.event.action == 'deploy_xignux_innovation'
+    uses: ./.github/workflows/update_tags.yml
+    strategy:
+      max-parallel: 1
+      matrix:
+        json_path:
+          - "./terraform/projects/xignux-stg/tags_version.json"
+          - "./terraform/projects/xignux-prd/tags_version.json"
+    with:
+      tag-key: "xignux"
+      tag-value: "${{ github.event.client_payload.image_tag }}"
+      tag-json-path: "${{ matrix.json_path }}"
+
+  # Updates all the MRP tags in relevant tags_version.json files
+  update_mrp:
+    name: Update MRP image tags
+    if: github.event.action == 'deploy_mrp'
+    uses: ./.github/workflows/update_tags.yml
+    strategy:
+      max-parallel: 1
+      matrix:
+        json_path:
+          - "./terraform/projects/mrp-stg/tags_version.json"
+          - "./terraform/projects/mrp-prd/tags_version.json"
+    with:
+      tag-key: "mrp"
+      tag-value: "${{ github.event.client_payload.image_tag }}"
+      tag-json-path: "${{ matrix.json_path }}"
+
+  # Updates all the Flows tags in relevant tags_version.json files
+#  update_flows:
+#    name: Update Flows image tags
+#    if: github.event.action == 'deploy_flows'
+#    uses: ./.github/workflows/update_tags.yml
+#    strategy:
+#      max-parallel: 1
+#      matrix:
+#        json_path:
+#          - "./terraform/projects/d2-stg/tags_version.json"
+#          - "./terraform/projects/d2-prd/tags_version.json"
+#    with:
+#      tag-key: "flows"
+#      tag-value: "${{ github.event.client_payload.image_tag }}"
+#      tag-json-path: "${{ matrix.json_path }}"
+
+  deploy_internal_stg:
+    name: Deploy internal staging
+    if: ${{ always() && contains(join(needs.*.result, ','), 'success') }}
+    needs: [update_whitelabel_java, update_whitelabel_python, update_iqom_tariffs, update_casa_lumbre]
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/internal-stg/tags_version.json"
+      terraform-directory: "terraform/projects/internal-stg/"
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}
+
+  deploy_acb_stg:
+    name: Deploy ACB staging
+    if: ${{ always() && contains(join(needs.*.result, ','), 'success') }}
+    needs: [update_whitelabel_java, update_acb, update_whitelabel_python, update_acb_analytics]
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/acb-stg/tags_version.json"
+      terraform-directory: "terraform/projects/acb-stg/"
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}
+      vpn_pre_shared_key: ${{ secrets.VPN_PRE_SHARED_KEY_ACB_STG }}
+
+  deploy_mrp_stg:
+    name: Deploy MRP staging
+    if: ${{ always() && contains(join(needs.*.result, ','), 'success') }}
+    needs: [update_mrp]
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/mrp-stg/tags_version.json"
+      terraform-directory: "terraform/projects/mrp-stg/"
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}
+
+  deploy_xignux_stg:
+    name: Deploy Xignux staging
+    if: ${{ always() && contains(join(needs.*.result, ','), 'success') }}
+    needs: [update_xignux]
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/xignux-stg/tags_version.json"
+      terraform-directory: "terraform/projects/xignux-stg/"
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}

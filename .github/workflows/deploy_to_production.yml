@@ -1,0 +1,135 @@
+name: Deploy to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy-whitelabel:
+        description: "Deploy all Whitelabel projects to production?"
+        required: true
+        type: boolean
+      deploy-acb:
+        description: "Deploy ACB to production?"
+        required: true
+        type: boolean
+#      deploy-d2:
+#        description: "Deploy D2 (Diligence Squared) to production?"
+#        required: true
+#        type: boolean
+      deploy-mrp:
+        description: "Deploy MRP to production?"
+        required: true
+        type: boolean
+      deploy-xignux:
+        description: "Deploy Xignux to production?"
+        required: true
+        type: boolean
+      deployment-trigger-whitelabel:
+        description: "A random string to force a new Whitelabel cloud run revisions. If empty, it will be ignored."
+        required: false
+      deployment-trigger-acb:
+        description: "A random string to force a new ACB cloud run revision. If empty, it will be ignored."
+        required: false
+#      deployment-trigger-d2:
+#        description: "A random string to force a new D2 cloud run revision. If empty, it will be ignored."
+#        required: false
+      deployment-trigger-mrp:
+        description: "A random string to force a new MRP cloud run revision. If empty, it will be ignored."
+        required: false
+      deployment-trigger-xignux:
+        description: "A random string to force a new Xignux cloud run revisions. If empty, it will be ignored."
+        required: false
+
+permissions:
+  contents: write
+  id-token: "write"
+
+jobs:
+  # Deploy all whitelabel production
+  deploy_whitelabel:
+    if: ${{ inputs.deploy-whitelabel }}
+    name: "Deploy whitelabel projects to production"
+    strategy:
+      fail-fast: false
+      matrix:
+        # For any new project only an additional two entries like in include are needed
+        include:
+          - tag-json-path: "./terraform/projects/internal-prd/tags_version.json"
+            terraform-directory: "terraform/projects/internal-prd/"
+          - tag-json-path: "./terraform/projects/iqom-prd/tags_version.json"
+            terraform-directory: "terraform/projects/iqom-prd/"
+          - tag-json-path: "./terraform/projects/casalumbre-prd/tags_version.json"
+            terraform-directory: "terraform/projects/casalumbre-prd/"
+          - tag-json-path: "./terraform/projects/marathon-prd/tags_version.json"
+            terraform-directory: "terraform/projects/marathon-prd/"
+          - tag-json-path: "./terraform/projects/descifra-prd/tags_version.json"
+            terraform-directory: "terraform/projects/descifra-prd/"
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: ${{ matrix.tag-json-path }}
+      terraform-directory: ${{ matrix.terraform-directory }}
+      deployment-trigger: ${{ inputs.deployment-trigger-whitelabel }}
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}
+
+  # Deploy ACB to production
+  deploy_acb:
+    name: "Deploy acb to production"
+    if: ${{ inputs.deploy-acb }}
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/acb-prd/tags_version.json"
+      terraform-directory: "terraform/projects/acb-prd/"
+      deployment-trigger: ${{ inputs.deployment-trigger-acb }}
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}
+      vpn_pre_shared_key: ${{ secrets.VPN_PRE_SHARED_KEY_ACB_PRD }}
+
+  # Deploy D2 to production
+  deploy_d2:
+    name: "Deploy D2 to production"
+    if: ${{ inputs.deploy-d2 }}
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/d2-prd/tags_version.json"
+      terraform-directory: "terraform/projects/d2-prd/"
+      deployment-trigger: ${{ inputs.deployment-trigger-d2 }}
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}
+
+  # Deploy MRP to production
+  deploy_mrp:
+    name: "Deploy MRP to production"
+    if: ${{ inputs.deploy-mrp }}
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/mrp-prd/tags_version.json"
+      terraform-directory: "terraform/projects/mrp-prd/"
+      deployment-trigger: ${{ inputs.deployment-trigger-mrp }}
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}
+
+  deploy_xignux:
+    name: "Deploy Xignux to production"
+    if: ${{ inputs.deploy-xignux || github.event_name == 'push' }}
+    uses: ./.github/workflows/run_terraform_with_gcp.yml
+    with:
+      gcp-default-project-id: "wayak-system-bootstrap"
+      tag-json-path: "./terraform/projects/xignux-prd/tags_version.json"
+      terraform-directory: "terraform/projects/xignux-prd/"
+      deployment-trigger: ${{ inputs.deployment-trigger-xignux }}
+    secrets:
+      service-account-key: ${{ secrets.GCP_TERRAFORM_SA_KEY }}
+      ssl_certificate: ${{ secrets.SSL_CERTIFICATE }}
+      ssl_certificate_key: ${{ secrets.SSL_CERTIFICATE_KEY }}
